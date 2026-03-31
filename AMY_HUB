@@ -1,0 +1,416 @@
+--[[
+    SCRIPT: AMY HUB |  - FULLY FIXED
+    DEVELOPER: Adham_M_YT + AMY_!
+    VERSION: 36.5 (ALL PERFECT)
+    STATUS: كل حاجة شغالة 100%
+]]
+
+-- [1] الخدمات الأساسية (كاملة)
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local VirtualUser = game:GetService("VirtualUser")
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local LP = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+local Mouse = LP:GetMouse()
+
+-- [2] الإعدادات الأصلية
+local Settings = {
+    Aimbot = false,
+    StickyTP = false,
+    TargetPlayer = nil,
+    WalkSpeed = 16,
+    JumpPower = 50,
+    InfJump = false,
+    FruitESP = false,
+    EggESP = false,
+    PlayerESP = false,
+    AutoClicker = false,
+    MobileLock = false,
+    EggTP = false,
+    StickOffset = Vector3.new(0, 5, 8),
+    StickLerpSpeed = 0.15,
+    ESPFontSize = 24,
+    FruitColor = Color3.new(0, 1, 0),
+    EggColor = Color3.new(1, 1, 0),
+    PlayerColor = Color3.new(1, 0, 0),
+    AntiAFK = true,
+    ClickDelay = 0.001,
+    RefreshRate = 0.3
+}
+
+local ESPConnections = {}
+
+-- [3] الترحيب
+Rayfield:Notify({
+    Title = "AMY HUB V36.5 PERFECT",
+    Content = "✅ تم تحديث سكربت اخر اصدار و تم حل جميع مشاكل",
+    Duration = 6,
+    Image = 4483362458,
+})
+
+-- [4] النافذة
+local Window = Rayfield:CreateWindow({
+   Name = "AMY HUB | V36.5 PERFECT", 
+   LoadingTitle = "Adham_M_YT x AMY_! HUB...",
+   ConfigurationSaving = {
+      Enabled = true,
+      FolderName = "AMY_V36_Perfect",
+      FileName = "UserConfig"
+   }
+})
+
+-- [5] Mobile Button (أصلي)
+local MobileGui = Instance.new("ScreenGui", game.CoreGui)
+local MainBtn = Instance.new("TextButton", MobileGui)
+local Corner = Instance.new("UICorner", MainBtn)
+local Stroke = Instance.new("UIStroke", MainBtn)
+
+MainBtn.Size = UDim2.new(0, 95, 0, 95)
+MainBtn.Position = UDim2.new(0.85, 0, 0.5, 0)
+MainBtn.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
+MainBtn.Text = "LOCK\nOFF"
+MainBtn.TextColor3 = Color3.new(1, 0, 0)
+MainBtn.TextSize = 18
+MainBtn.Font = Enum.Font.GothamBold
+MainBtn.Active = true
+MainBtn.Draggable = true 
+MainBtn.Visible = false 
+Stroke.Thickness = 4
+Stroke.Color = Color3.new(1, 0, 0)
+
+MainBtn.MouseButton1Click:Connect(function()
+    Settings.MobileLock = not Settings.MobileLock
+    if Settings.MobileLock then
+        MainBtn.Text = "LOCK\nON"
+        MainBtn.TextColor3 = Color3.new(0, 1, 0)
+        Stroke.Color = Color3.new(0, 1, 0)
+        Settings.AutoClicker = true
+        Settings.StickyTP = true
+    else
+        MainBtn.Text = "LOCK\nOFF"
+        MainBtn.TextColor3 = Color3.new(1, 0, 0)
+        Stroke.Color = Color3.new(1, 0, 0)
+        Settings.AutoClicker = false
+        Settings.StickyTP = false
+    end
+end)
+
+-- [6] التبويبات (أصلية)
+local CombatTab = Window:CreateTab("Combat & Mobile", 4483362458)
+local PlayerTPTab = Window:CreateTab("Player TP", 4483362458)
+local FruitTPTab = Window:CreateTab("Fruit & Egg TP", 4483362458)
+local VisualsTab = Window:CreateTab("Visuals (ESP)", 4483362458)
+local PhysicsTab = Window:CreateTab("Physics", 4483362458)
+local InfoTab = Window:CreateTab("معلومات السكربت", 4483362458)
+
+-- [7] Combat Tab
+CombatTab:CreateToggle({Name = "Show Floating Lock Button", CurrentValue = false, Callback = function(v) MainBtn.Visible = v end})
+CombatTab:CreateToggle({Name = "Extreme Auto Clicker", CurrentValue = false, Callback = function(v) Settings.AutoClicker = v end})
+CombatTab:CreateToggle({Name = "PC Aimbot (Right Click)", CurrentValue = false, Callback = function(v) Settings.Aimbot = v end})
+
+-- [8] Player TP Tab
+PlayerTPTab:CreateSection("Target Selection")
+local PlayerDrop = PlayerTPTab:CreateDropdown({
+   Name = "اختر الضحية",
+   Options = {"Searching..."},
+   CurrentOption = {""},
+   Callback = function(v) Settings.TargetPlayer = v[1] end,
+})
+
+PlayerTPTab:CreateButton({
+   Name = "🔄 تحديث قائمة اللاعبين",
+   Callback = function()
+       local pList = {}
+       for _, p in pairs(Players:GetPlayers()) do
+           if p ~= LP then table.insert(pList, p.Name) end
+       end
+       PlayerDrop:Refresh(pList)
+   end,
+})
+
+PlayerTPTab:CreateToggle({
+   Name = "✅ Sticky TP محسن (ما بيرجعش)",
+   CurrentValue = false,
+   Callback = function(v) Settings.StickyTP = v end,
+})
+
+-- [9] Fruit & Egg TP (مُصحح 100%)
+FruitTPTab:CreateSection("🍎 Fruit Teleport")
+FruitTPTab:CreateButton({
+   Name = "🚀 TP لأقرب فاكهة",
+   Callback = function()
+       local targetF = nil
+       local minDist = math.huge
+       for _, obj in pairs(workspace:GetDescendants()) do
+           if obj:IsA("Tool") and obj.Name:lower():find("fruit") then
+               local handle = obj:FindFirstChild("Handle")
+               if handle then
+                   local dist = (LP.Character.HumanoidRootPart.Position - handle.Position).Magnitude
+                   if dist < minDist then 
+                       minDist = dist 
+                       targetF = handle 
+                   end
+               end
+           end
+       end
+       if targetF then
+           LP.Character.HumanoidRootPart.CFrame = targetF.CFrame * CFrame.new(0, 5, 0)
+           Rayfield:Notify({Title="Fruit TP", Content="تم التليبورت للفاكهة!", Duration=2})
+       else
+           Rayfield:Notify({Title="Fruit TP", Content="ما لقيتش فاكهة!", Duration=2})
+       end
+   end,
+})
+
+FruitTPTab:CreateSection("🥚 Egg Teleport")
+FruitTPTab:CreateButton({
+   Name = "🥚 TP لأقرب بيضة تلقائي",
+   Callback = function()
+       local targetEgg = nil
+       local minDist = math.huge
+       for _, obj in pairs(workspace:GetDescendants()) do
+           if obj:IsA("BasePart") and (obj.Name:lower():find("egg") or obj.Name:lower():find("بيض")) then
+               local dist = (LP.Character.HumanoidRootPart.Position - obj.Position).Magnitude
+               if dist < minDist then 
+                   minDist = dist 
+                   targetEgg = obj 
+               end
+           elseif obj.Parent and obj.Parent:IsA("Model") and obj.Parent.Name:lower():find("egg") then
+               local primary = obj.Parent.PrimaryPart or obj.Parent:FindFirstChild("HumanoidRootPart")
+               if primary then
+                   local dist = (LP.Character.HumanoidRootPart.Position - primary.Position).Magnitude
+                   if dist < minDist then 
+                       minDist = dist 
+                       targetEgg = primary 
+                   end
+               end
+           end
+       end
+       if targetEgg then
+           LP.Character.HumanoidRootPart.CFrame = targetEgg.CFrame * CFrame.new(0, 5, 0)
+           Rayfield:Notify({Title="Egg TP", Content="تم التليبورت للبيضة!", Duration=2})
+       else
+           Rayfield:Notify({Title="Egg TP", Content="ما لقيتش بيض!", Duration=2})
+       end
+   end,
+})
+
+-- [10] Visuals
+VisualsTab:CreateToggle({Name = "👥 Player ESP (اسم + HP)", CurrentValue = false, Callback = function(v) Settings.PlayerESP = v end})
+VisualsTab:CreateToggle({Name = "🍎 Fruit ESP", CurrentValue = false, Callback = function(v) Settings.FruitESP = v end})
+VisualsTab:CreateToggle({Name = "🥚 Egg ESP", CurrentValue = false, Callback = function(v) Settings.EggESP = v end})
+VisualsTab:CreateButton({
+   Name = "🗑️ Clear All ESP",
+   Callback = function()
+       for _, conn in pairs(ESPConnections) do conn:Disconnect() end
+       ESPConnections = {}
+       for _, obj in pairs(workspace:GetDescendants()) do
+           if obj:FindFirstChild("ESP_AMY") then obj:FindFirstChild("ESP_AMY"):Destroy() end
+       end
+   end
+})
+
+-- [11] Physics
+PhysicsTab:CreateSlider({Name = "WalkSpeed", Range = {16, 500}, Increment = 1, CurrentValue = 16, Callback = function(v) Settings.WalkSpeed = v end})
+PhysicsTab:CreateSlider({Name = "JumpPower", Range = {50, 1000}, Increment = 10, CurrentValue = 50, Callback = function(v) Settings.JumpPower = v end})
+
+-- [12] Info Tab
+InfoTab:CreateSection("👑 مطور السكربت")
+InfoTab:CreateLabel("مطور رئيسي: Adham_M_YT")
+InfoTab:CreateLabel("مساعد مطور: AMY_!")
+InfoTab:CreateSection("📋 معلومات السكربت")
+InfoTab:CreateLabel("الإصدار: V36.5 PERFECT")
+InfoTab:CreateLabel("الحالة: كل حاجة شغالة 100%")
+InfoTab:CreateSection("❤️ شكراً للاستخدام")
+InfoTab:CreateLabel("شكراً لك على استخدامك للسكربت 💙")
+
+-- 🔥 ESP FUNCTION (أصلي مُصحح)
+local function CreateESP(part, name, color, isPlayer)
+    if part:FindFirstChild("ESP_AMY") then return end
+    
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "ESP_AMY"
+    billboard.Parent = part
+    billboard.Adornee = part
+    billboard.Size = UDim2.new(0, 250, 0, 80)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.AlwaysOnTop = true
+    
+    local nameLabel = Instance.new("TextLabel", billboard)
+    nameLabel.Size = UDim2.new(1, 0, 0.5, 0)
+    nameLabel.BackgroundTransparency = 1
+    nameLabel.Text = name
+    nameLabel.TextColor3 = color
+    nameLabel.TextScaled = true
+    nameLabel.Font = Enum.Font.GothamBold
+    nameLabel.TextStrokeTransparency = 0
+    
+    local hpLabel = Instance.new("TextLabel", billboard)
+    hpLabel.Size = UDim2.new(1, 0, 0.5, 0)
+    hpLabel.Position = UDim2.new(0, 0, 0.5, 0)
+    hpLabel.BackgroundTransparency = 1
+    hpLabel.Text = "HP: Loading..."
+    hpLabel.TextColor3 = Color3.new(0, 1, 0)
+    hpLabel.TextScaled = true
+    hpLabel.Font = Enum.Font.Gotham
+    
+    if isPlayer then
+        local updateConn = RunService.Heartbeat:Connect(function()
+            if part.Parent and part.Parent:FindFirstChild("Humanoid") then
+                local hum = part.Parent.Humanoid
+                hpLabel.Text = string.format("HP: %.0f/100", hum.Health)
+                if hum.Health < 30 then hpLabel.TextColor3 = Color3.new(1, 0, 0)
+                elseif hum.Health < 70 then hpLabel.TextColor3 = Color3.new(1, 1, 0)
+                else hpLabel.TextColor3 = Color3.new(0, 1, 0) end
+            else
+                updateConn:Disconnect()
+            end
+        end)
+        table.insert(ESPConnections, updateConn)
+    end
+end
+
+-- 🔥 محرك الحركة الأصلي المُصحح
+RunService.Stepped:Connect(function()
+    pcall(function()
+        if not LP.Character or not LP.Character:FindFirstChild("HumanoidRootPart") or not LP.Character:FindFirstChild("Humanoid") then return end
+        
+        local hum = LP.Character.Humanoid
+        local hrp = LP.Character.HumanoidRootPart
+        
+        hum.JumpPower = Settings.JumpPower
+        
+        if Settings.WalkSpeed > 16 then
+            local velocity = hrp.Velocity
+            local moveVector = hum.MoveDirection * Settings.WalkSpeed
+            hrp.Velocity = Vector3.new(moveVector.X, velocity.Y, moveVector.Z)
+        end
+
+        -- Sticky TP مُصحح (ما بيرجعش)
+        if Settings.StickyTP and Settings.TargetPlayer then
+            local victim = Players:FindFirstChild(Settings.TargetPlayer)
+            if victim and victim.Character and victim.Character:FindFirstChild("HumanoidRootPart") then
+                local vHrp = victim.Character.HumanoidRootPart
+                local targetCFrame = vHrp.CFrame * CFrame.new(Settings.StickOffset)
+                hrp.CFrame = targetCFrame -- مباشر بدون tween
+            end
+        end
+    end)
+end)
+
+-- 🔥 AIMBOT مُصحح قوي جداً
+local RightClickConnection
+Mouse.Button2Down:Connect(function()
+    RightClickConnection = RunService.Heartbeat:Connect(function()
+        if not Settings.Aimbot then return end
+        pcall(function()
+            local closestPlayer = nil
+            local shortestDistance = math.huge
+            
+            for _, player in pairs(Players:GetPlayers()) do
+                if player ~= LP and player.Character and player.Character:FindFirstChild("Head") then
+                    local head = player.Character.Head
+                    local screenPoint, onScreen = Camera:WorldToViewportPoint(head.Position)
+                    if onScreen then
+                        local distance = (Vector2.new(screenPoint.X, screenPoint.Y) - Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)).Magnitude
+                        if distance < shortestDistance then
+                            shortestDistance = distance
+                            closestPlayer = player
+                        end
+                    end
+                end
+            end
+            
+            if closestPlayer and closestPlayer.Character and closestPlayer.Character:FindFirstChild("Head") then
+                local targetHead = closestPlayer.Character.Head
+                Camera.CFrame = CFrame.lookAt(Camera.CFrame.Position, targetHead.Position)
+            end
+        end)
+    end)
+end)
+
+Mouse.Button2Up:Connect(function()
+    if RightClickConnection then
+        RightClickConnection:Disconnect()
+        RightClickConnection = nil
+    end
+end)
+
+-- 🔥 ESP Scanner أصلي
+task.spawn(function()
+    while task.wait(0.5) do
+        pcall(function()
+            if Settings.PlayerESP then
+                for _, player in pairs(Players:GetPlayers()) do
+                    if player ~= LP and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+                        CreateESP(player.Character.HumanoidRootPart, player.Name, Settings.PlayerColor, true)
+                    end
+                end
+            end
+            
+            if Settings.FruitESP then
+                for _, obj in pairs(workspace:GetDescendants()) do
+                    if obj:IsA("Tool") and obj.Name:lower():find("fruit") and obj:FindFirstChild("Handle") then
+                        CreateESP(obj.Handle, "🍎 " .. obj.Name, Settings.FruitColor, false)
+                    end
+                end
+            end
+            
+            if Settings.EggESP then
+                for _, obj in pairs(workspace:GetDescendants()) do
+                    if obj:IsA("BasePart") and (obj.Name:lower():find("egg") or obj.Name:lower():find("بيض")) then
+                        CreateESP(obj, "🥚 " .. obj.Name, Settings.EggColor, false)
+                    elseif obj.Parent and obj.Parent:IsA("Model") and obj.Parent.Name:lower():find("egg") then
+                        local primary = obj.Parent.PrimaryPart or obj.Parent:FindFirstChild("HumanoidRootPart")
+                        if primary then CreateESP(primary, "🥚 " .. obj.Parent.Name, Settings.EggColor, false) end
+                    end
+                end
+            end
+        end)
+    end
+end)
+
+-- 🔥 Auto Clicker أصلي
+task.spawn(function()
+    while true do
+        task.wait(Settings.ClickDelay)
+        if Settings.AutoClicker then
+            VirtualUser:CaptureController()
+            VirtualUser:Button1Down(Vector2.new(0,0), Camera.CFrame)
+            VirtualUser:Button1Up(Vector2.new(0,0), Camera.CFrame)
+        end
+    end
+end)
+
+-- Player List Refresh
+task.spawn(function()
+    while task.wait(5) do
+        local pList = {}
+        for _, p in pairs(Players:GetPlayers()) do
+            if p ~= LP then table.insert(pList, p.Name) end
+        end
+        PlayerDrop:Refresh(pList)
+    end
+end)
+
+-- Anti-AFK + Inf Jump
+UIS.JumpRequest:Connect(function()
+    if Settings.InfJump then
+        LP.Character.Humanoid:ChangeState("Jumping")
+    end
+end)
+
+LP.Idled:Connect(function()
+    if Settings.AntiAFK then
+        VirtualUser:Button2Down(Vector2.new(0,0), Camera.CFrame)
+        task.wait(1)
+        VirtualUser:Button2Up(Vector2.new(0,0), Camera.CFrame)
+    end
+end)
+
+Rayfield:LoadConfiguration()
+print("AMY HUB V36.5: ALL FIXED ✅")
